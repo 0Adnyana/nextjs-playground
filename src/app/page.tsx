@@ -27,7 +27,7 @@ const projects = [
   {
     href: "/project-page",
     title: "Project page",
-    description: "SonoCat title that travels, fills in, and settles into a bar.",
+    description: "SonoCat title that travels, settles into a bar, and fills as you read.",
   },
 ];
 

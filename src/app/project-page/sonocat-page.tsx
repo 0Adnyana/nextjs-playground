@@ -4,7 +4,7 @@ import { ArrowLeft, Play } from "lucide-react";
 import { Lora, Poppins, Roboto_Mono } from "next/font/google";
 import NextImage from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import "./sonocat-page.css";
 
@@ -100,8 +100,6 @@ export function SonoCatPage() {
 	const pinRef = useRef<HTMLDivElement>(null);
 	const heroRef = useRef<HTMLDivElement>(null);
 	const cardRef = useRef<HTMLDivElement>(null);
-	const [outlined, setOutlined] = useState(true);
-
 	useEffect(() => {
 		const scroller = scrollerRef.current;
 		const pin = pinRef.current;
@@ -114,7 +112,7 @@ export function SonoCatPage() {
 
 		const still = document.documentElement.hasAttribute("data-reduce-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-		let current: { ty: number; k: number; fill: number; bar: number } | null = null;
+		let current: { ty: number; k: number; bar: number; read: number } | null = null;
 		let frame = 0;
 
 		const targets = () => {
@@ -133,12 +131,10 @@ export function SonoCatPage() {
 			const shrinkFrom = fillFrom + (fillTo - fillFrom) * 0.16;
 			const shrinkTo = Math.max(shrinkFrom + 72, Math.min(fillTo + Math.max(80, scroller.clientHeight * 0.1), cardTop - bar - 8));
 			const barFrom = shrinkFrom + (shrinkTo - shrinkFrom) * 0.58;
-			let fill = ease(clamp((y - fillFrom) / (fillTo - fillFrom)));
 			let shrink = ease(clamp((y - shrinkFrom) / (shrinkTo - shrinkFrom)));
 			let barOn = ease(clamp((y - barFrom) / (shrinkTo - barFrom)));
 			if (still) {
 				const done = y >= (shrinkFrom + shrinkTo) / 2;
-				fill = done ? 1 : 0;
 				shrink = done ? 1 : 0;
 				barOn = done ? 1 : 0;
 			}
@@ -147,24 +143,26 @@ export function SonoCatPage() {
 				const scaledH = titleH * (1 + (small / Math.max(titleH, 1) - 1) * shrink);
 				const clear = clamp((driftedTop + scaledH - (cardViewTop - 12)) / Math.max(titleH * 0.45, 1));
 				shrink = Math.max(shrink, clear);
-				if (clear > 0.15) fill = Math.max(fill, clear);
-				if (shrink >= 0.94) fill = 1;
 				if (shrink > 0.72) barOn = Math.max(barOn, (shrink - 0.72) / 0.28);
 			}
 			const headerTop = (bar - small) / 2;
+			const maxY = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+			const readFrom = still ? (shrinkFrom + shrinkTo) / 2 : shrinkTo;
+			const read = barOn >= 0.98 ? clamp((y - readFrom) / Math.max(1, maxY - readFrom)) : 0;
 			return {
 				ty: driftedTop + (headerTop - driftedTop) * shrink,
 				k: 1 + (small / Math.max(titleH, 1) - 1) * shrink,
-				fill,
 				bar: barOn,
+				read,
 			};
 		};
 
-		const apply = (values: { ty: number; k: number; fill: number; bar: number }) => {
+		const apply = (values: { ty: number; k: number; bar: number; read: number }) => {
 			pin.style.setProperty("--ty", `${values.ty.toFixed(2)}px`);
 			pin.style.setProperty("--k", String(values.k));
-			pin.style.setProperty("--fill", String(values.fill));
 			pin.style.setProperty("--bar", String(values.bar));
+			pin.style.setProperty("--dock", String(clamp((values.bar - 0.72) / 0.28)));
+			pin.style.setProperty("--read", String(values.bar >= 0.98 ? values.read : 0));
 		};
 
 		const tick = () => {
@@ -173,14 +171,14 @@ export function SonoCatPage() {
 			else {
 				current.ty += (next.ty - current.ty) * TITLE_EASE;
 				current.k += (next.k - current.k) * TITLE_SETTLE_EASE;
-				current.fill += (next.fill - current.fill) * TITLE_SETTLE_EASE;
 				current.bar += (next.bar - current.bar) * TITLE_SETTLE_EASE;
+				current.read = next.read;
 			}
 			const settled =
 				Math.abs(next.ty - current.ty) < 0.05 &&
 				Math.abs(next.k - current.k) < 0.001 &&
-				Math.abs(next.fill - current.fill) < 0.002 &&
-				Math.abs(next.bar - current.bar) < 0.002;
+				Math.abs(next.bar - current.bar) < 0.002 &&
+				Math.abs(next.read - current.read) < 0.002;
 			if (settled) current = { ...next };
 			apply(current);
 			frame = settled ? 0 : requestAnimationFrame(tick);
@@ -331,17 +329,25 @@ export function SonoCatPage() {
 		};
 	}, []);
 
-	const lineClass = outlined ? "sonocat-line" : "";
-
 	return (
 		<div className={`sonocat-page ${lora.variable} ${poppins.variable} ${robotoMono.variable}`}>
 			<h2 className="sonocat-sr-only">
-				SonoCat project page: a SONOCAT title floats over an orange halftone banner. As the page scrolls, the title travels down the banner, fills in,
-				and shrinks into a slim bar pinned to the top while the article scrolls beneath it.
+				SonoCat project page: a filled SONOCAT title floats over an orange halftone banner. As the page scrolls, the title travels down the banner and
+				shrinks into a slim bar pinned to the top. Once it attaches to the header it becomes an outline, then fills from left to right as you read.
 			</h2>
 			<div ref={scrollerRef} className="sonocat-sc" tabIndex={0} role="region" aria-label="SonoCat project page, scrollable">
-				<div ref={pinRef} className={`sonocat-pin ${lineClass}`}>
-					<h1 className="sonocat-title">SONOCAT</h1>
+				<div ref={pinRef} className="sonocat-pin">
+					<h1 className="sonocat-title" aria-label="SONOCAT">
+						<span className="sonocat-title-solid" aria-hidden="true">
+							SONOCAT
+						</span>
+						<span className="sonocat-title-outline" aria-hidden="true">
+							SONOCAT
+							<span className="sonocat-title-fill">
+								<span>SONOCAT</span>
+							</span>
+						</span>
+					</h1>
 				</div>
 				<header className="sonocat-header">
 					<div className="sonocat-brand">
@@ -359,14 +365,6 @@ export function SonoCatPage() {
 						/>
 					</div>
 					<div className="sonocat-header-end">
-						<div className="sonocat-toggles" role="group" aria-label="Title style">
-							<button type="button" className="sonocat-toggle" aria-pressed={outlined} onClick={() => setOutlined(true)}>
-								Outlined
-							</button>
-							<button type="button" className="sonocat-toggle" aria-pressed={!outlined} onClick={() => setOutlined(false)}>
-								Solid
-							</button>
-						</div>
 						<div className="sonocat-nav">
 							01 about.
 							<br />
