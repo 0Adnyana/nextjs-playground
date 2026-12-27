@@ -4,7 +4,7 @@ import { SonoCatPage } from "./sonocat-page";
 
 export const metadata: Metadata = {
   title: "Project page",
-  description: "SonoCat project page with a title that settles into a bar.",
+  description: "SonoCat project page with a title that travels, fills in, and settles into a bar.",
 };
 
 export default function Page() {
