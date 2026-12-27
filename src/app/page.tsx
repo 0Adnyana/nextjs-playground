@@ -24,6 +24,11 @@ const projects = [
     title: "Dragon ASCII",
     description: "The same dragon, drawn with ASCII glyphs.",
   },
+  {
+    href: "/project-page",
+    title: "Project page",
+    description: "SonoCat title that settles into a bar.",
+  },
 ];
 
 export default function Home() {
