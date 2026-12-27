@@ -128,7 +128,10 @@
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
   gap: max(12px, calc(28 * var(--s)));
-  width: min(86%, calc(1100 * max(1px, var(--s))));
+  /* Cap at 1100. From 1184px up the side margin is (viewport − 1100) / 2.
+     Below 1184 the panel keeps a 42px inset and shrinks until it meets
+     the 728px article at 812. Below 812 the spread stays 0. */
+  width: min(1100px, max(min(100%, 728px), calc(100% - 84px)));
   margin: calc(-1 * var(--card-overlap, calc(64 * var(--s)))) auto
     max(32px, calc(56 * var(--s)));
   padding: max(16px, calc(22 * var(--s))) max(16px, calc(26 * var(--s)));
