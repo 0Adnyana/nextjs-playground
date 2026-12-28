@@ -246,31 +246,32 @@ export function SonoCatPage() {
 			const designTitle = Math.min(DESIGN_TITLE * scale, titleByWidth);
 			const designHero = Math.max(210, DESIGN_HERO * scale);
 			const designGap = Math.max(56, DESIGN_GAP * scale);
-			const designOverlap = DESIGN_OVERLAP * scale;
 			const headerH = header.offsetHeight;
 			const cardH = card.offsetHeight;
 			const bottomPad = Math.max(12, Math.round(height * 0.02));
-			const designFits = headerH + designGap + designHero - designOverlap + cardH + bottomPad <= height && designTitle <= titleByWidth;
+			// Half the panel sits on the banner, so the banner edge bisects the card.
+			const overlap = cardH * 0.5;
+			const designVisible = Math.max(160, designHero - DESIGN_OVERLAP * scale);
+			const designHeroHalf = designVisible + overlap;
+			const designFits =
+				headerH + designGap + designHeroHalf - overlap + cardH + bottomPad <= height && designTitle <= titleByWidth;
 
 			let titleH = designTitle;
-			let heroH = designHero;
+			let heroH = designHeroHalf;
 			let gap = designGap;
-			let overlap = designOverlap;
 
 			if (!designFits) {
 				const budget = height - headerH - bottomPad;
 				const clearance = Math.max(8, 12 * Math.min(1, scale));
 				titleH = Math.min(designTitle, titleByWidth, Math.max(40, budget * 0.28));
 				gap = titleH * 0.68 + clearance;
-				overlap = Math.min(DESIGN_OVERLAP * Math.max(scale, 0.4), titleH * 0.4, cardH * 0.22);
 				heroH = budget - gap - cardH + overlap;
 
-				const minHero = Math.min(160, Math.max(120, height * 0.2));
-				if (heroH < minHero) {
-					titleH = Math.max(36, titleH - (minHero - heroH) * 0.55);
+				const minVisible = Math.min(designVisible, Math.max(120, height * 0.18));
+				if (heroH - overlap < minVisible) {
+					titleH = Math.max(36, titleH - (minVisible + overlap - heroH) * 0.55);
 					gap = titleH * 0.68 + clearance;
-					overlap = Math.min(overlap, cardH * 0.18);
-					heroH = Math.max(minHero, budget - gap - cardH + overlap);
+					heroH = Math.max(minVisible + overlap, budget - gap - cardH + overlap);
 				}
 			}
 
