@@ -115,10 +115,17 @@ export function SonoCatPage() {
 		let current: { ty: number; k: number; bar: number; read: number } | null = null;
 		let frame = 0;
 
+		const header = scroller.querySelector(".sonocat-header");
+
+		const barHeight = () => {
+			if (header instanceof HTMLElement && header.offsetHeight) return header.offsetHeight;
+			return Math.max(44, BAR * (scroller.clientWidth / DESIGN_WIDTH));
+		};
+
 		const targets = () => {
 			const y = scroller.scrollTop;
 			const unit = scroller.clientWidth / DESIGN_WIDTH;
-			const bar = Math.max(44, BAR * unit);
+			const bar = barHeight();
 			const small = Math.max(18, SMALL * unit);
 			const titleH = title.offsetHeight;
 			const restTop = hero.offsetTop - scroller.offsetTop - titleH * 0.5 - titleH * TITLE_REST_SHIFT;
@@ -158,11 +165,17 @@ export function SonoCatPage() {
 		};
 
 		const apply = (values: { ty: number; k: number; bar: number; read: number }) => {
-			pin.style.setProperty("--ty", `${values.ty.toFixed(2)}px`);
+			const barH = barHeight();
+			const dock = clamp((values.bar - 0.72) / 0.28);
+			const scaledH = title.offsetHeight * values.k;
+			const dockTy = (barH - scaledH) / 2;
+			const ty = values.ty + (dockTy - values.ty) * dock;
+			pin.style.setProperty("--ty", `${ty.toFixed(2)}px`);
 			pin.style.setProperty("--k", String(values.k));
 			pin.style.setProperty("--bar", String(values.bar));
-			pin.style.setProperty("--dock", String(clamp((values.bar - 0.72) / 0.28)));
+			pin.style.setProperty("--dock", String(dock));
 			pin.style.setProperty("--read", String(values.bar >= 0.98 ? values.read : 0));
+			scroller.style.setProperty("--bar-h", `${barH}px`);
 		};
 
 		const tick = () => {
@@ -170,7 +183,7 @@ export function SonoCatPage() {
 			if (!current) current = { ...next };
 			else {
 				current.ty += (next.ty - current.ty) * TITLE_EASE;
-				current.k += (next.k - current.k) * TITLE_SETTLE_EASE;
+				current.k += (next.k - current.k) * TITLE_EASE;
 				current.bar += (next.bar - current.bar) * TITLE_SETTLE_EASE;
 				current.read = next.read;
 			}
@@ -200,8 +213,6 @@ export function SonoCatPage() {
 		const onScroll = () => {
 			kick();
 		};
-
-		const header = scroller.querySelector(".sonocat-header");
 
 		const syncScale = () => {
 			scroller.style.setProperty("--s", `${scroller.clientWidth / DESIGN_WIDTH}px`);

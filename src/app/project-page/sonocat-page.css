@@ -12,7 +12,7 @@
   height: 100dvh;
   overflow-x: hidden;
   overflow-y: auto;
-  scroll-padding-top: max(56px, calc(64 * var(--s)));
+  scroll-padding-top: var(--bar-h, max(72px, calc(87 * var(--s))));
   background: #090d15;
   color: #e5e5e5;
   container-type: inline-size;
@@ -100,7 +100,7 @@
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  height: max(44px, calc(52 * var(--s)));
+  height: var(--bar-h, max(72px, calc(87 * var(--s))));
   background: #090d15;
   border-bottom: 0.5px solid #f4f3f280;
   opacity: var(--bar, 0);
