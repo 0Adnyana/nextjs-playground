@@ -1,187 +1,3 @@
-.sonocat-page {
-  position: relative;
-  min-height: 100dvh;
-  background: #090d15;
-  color: #e5e5e5;
-  container-type: inline-size;
-}
-
-.sonocat-sc {
-  /* Figma frame is 1512 wide. 1 * --s equals 1 design pixel at that width. */
-  --s: calc(100cqw / 1512);
-  height: 100dvh;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scroll-padding-top: var(--bar-h, max(72px, calc(87 * var(--s))));
-  background: #090d15;
-  color: #e5e5e5;
-  container-type: inline-size;
-  font: 400 max(14px, calc(15 * var(--s))) / 1.6 var(--font-lora), serif;
-}
-
-.sonocat-sc * {
-  box-sizing: border-box;
-}
-
-.sonocat-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--hero-gap, max(70px, calc(174 * var(--s))));
-  padding: max(12px, calc(18 * var(--s))) max(16px, calc(24 * var(--s)));
-  gap: max(12px, calc(16 * var(--s)));
-  border-bottom: 0.5px solid #f4f3f280;
-  font: 500 max(11px, calc(12 * var(--s))) / 1.4 var(--font-poppins), sans-serif;
-  color: #f4f3f2;
-}
-
-.sonocat-brand {
-  display: flex;
-  align-items: center;
-  gap: max(10px, calc(16 * var(--s)));
-  min-width: 0;
-}
-
-.sonocat-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 max(10px, calc(12 * var(--s)));
-  border: 1px solid #f4f3f280;
-  border-radius: 999px;
-  color: #f4f3f2;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.sonocat-back:focus-visible {
-  outline: 2px solid #f4f3f2;
-  outline-offset: 2px;
-}
-
-.sonocat-logo {
-  display: block;
-  width: max(84px, calc(112 * var(--s)));
-  height: auto;
-}
-
-.sonocat-header-end {
-  display: flex;
-  align-items: center;
-  gap: max(10px, calc(16 * var(--s)));
-}
-
-.sonocat-nav {
-  text-align: right;
-}
-
-.sonocat-hero {
-  position: relative;
-  z-index: 2;
-  height: var(--hero-h, max(210px, calc(514 * var(--s))));
-}
-
-.sonocat-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.sonocat-pin {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  height: 0;
-  pointer-events: none;
-}
-
-.sonocat-pin::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--bar-h, max(72px, calc(87 * var(--s))));
-  background: #090d15;
-  border-bottom: 0.5px solid #f4f3f280;
-  opacity: var(--bar, 0);
-}
-
-.sonocat-title {
-  position: relative;
-  width: fit-content;
-  margin: 0 auto;
-  font: 900 var(--title-size, calc(212 * var(--s))) / 1 var(--font-poppins), sans-serif;
-  text-align: center;
-  white-space: nowrap;
-  color: #f5f3f3;
-  transform-origin: 50% 0;
-  transform: translateY(var(--ty, max(72px, calc(105 * var(--s))))) scale(var(--k, 1));
-}
-
-.sonocat-title-solid {
-  display: block;
-  opacity: calc(1 - var(--dock, 0));
-}
-
-.sonocat-title-outline {
-  position: absolute;
-  inset: 0;
-  color: transparent;
-  -webkit-text-stroke: calc(max(1px, calc(1.35 * var(--s))) / max(var(--k, 1), 0.05)) #f5f3f3;
-  opacity: var(--dock, 0);
-}
-
-.sonocat-title-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(var(--read, 0) * 100%);
-  overflow: hidden;
-  color: #f5f3f3;
-  -webkit-text-stroke: 0;
-}
-
-.sonocat-title-fill > span {
-  display: block;
-  width: max-content;
-}
-
-.sonocat-card {
-  position: relative;
-  z-index: 3;
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-  gap: max(12px, calc(28 * var(--s)));
-  /* Cap at 1100. From 1184px up the side margin is (viewport − 1100) / 2.
-     Below 1184 the panel keeps a 42px inset and shrinks until it meets
-     the 728px article at 812. Below 812 the spread stays 0. */
-  width: min(1100px, max(min(100%, 728px), calc(100% - 84px)));
-  margin: calc(-1 * var(--card-overlap, calc(64 * var(--s)))) auto
-    max(32px, calc(56 * var(--s)));
-  padding: max(16px, calc(22 * var(--s))) max(16px, calc(26 * var(--s)));
-  background: #090d15;
-  border-radius: max(8px, calc(12 * var(--s)));
-  font: 300 max(13px, calc(13 * var(--s))) / 1.5 var(--font-poppins), sans-serif;
-  color: #fff;
-}
-
-.sonocat-card b,
-.sonocat-card dt {
-  font-weight: 500;
-}
-
-.sonocat-card dl,
-.sonocat-card dd {
-  margin: 0;
-}
-
-.sonocat-card dd {
-  margin-bottom: max(6px, calc(8 * var(--s)));
-}
-
-.sonocat-lede {
-  margin-bottom: max(8px, calc(12 * var(--s)));
-}
-
 .sonocat-article {
   position: relative;
   z-index: 0;
@@ -306,6 +122,12 @@
   border: 0;
 }
 
+.sonocat-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .sonocat-figure,
 .sonocat-player {
   width: 100%;
@@ -353,36 +175,7 @@
   border-top: 1px solid #3f3f3f;
 }
 
-.sonocat-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-@container (max-width: 768px) {
-  .sonocat-header {
-    align-items: flex-start;
-  }
-
-  .sonocat-header-end {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 8px;
-  }
-}
-
 @container (max-width: 520px) {
-  .sonocat-card {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
   .sonocat-article table {
     display: block;
     overflow-x: auto;

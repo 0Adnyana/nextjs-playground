@@ -98,6 +98,7 @@ function drawHalftone(canvas: HTMLCanvasElement, sample: (u: number, v: number) 
 export function SonoCatPage() {
 	const scrollerRef = useRef<HTMLDivElement>(null);
 	const pinRef = useRef<HTMLDivElement>(null);
+	const headerRef = useRef<HTMLElement>(null);
 	const heroRef = useRef<HTMLDivElement>(null);
 	const cardRef = useRef<HTMLDivElement>(null);
 	useEffect(() => {
@@ -115,7 +116,7 @@ export function SonoCatPage() {
 		let current: { ty: number; k: number; bar: number; read: number } | null = null;
 		let frame = 0;
 
-		const header = scroller.querySelector(".sonocat-header");
+		const header = headerRef.current;
 
 		const barHeight = () => {
 			if (header instanceof HTMLElement && header.offsetHeight) return header.offsetHeight;
@@ -342,33 +343,54 @@ export function SonoCatPage() {
 	}, []);
 
 	return (
-		<div className={`sonocat-page ${lora.variable} ${poppins.variable} ${robotoMono.variable}`}>
-			<h2 className="sonocat-sr-only">
+		<div className={`relative min-h-dvh bg-[#090d15] text-[#e5e5e5] @container ${lora.variable} ${poppins.variable} ${robotoMono.variable}`}>
+			<h2 className="sr-only">
 				SonoCat project page: a filled SONOCAT title floats over an orange halftone banner. As the page scrolls, the title travels down the banner and
 				shrinks into a slim bar pinned to the top. Once it attaches to the header it becomes an outline, then fills from left to right as you read.
 			</h2>
-			<div ref={scrollerRef} className="sonocat-sc" tabIndex={0} role="region" aria-label="SonoCat project page, scrollable">
-				<div ref={pinRef} className="sonocat-pin">
-					<h1 className="sonocat-title" aria-label="SONOCAT">
-						<span className="sonocat-title-solid" aria-hidden="true">
+			<div
+				ref={scrollerRef}
+				className="@container h-dvh overflow-x-hidden overflow-y-auto bg-[#090d15] text-[#e5e5e5] [--s:calc(100cqw/1512)] [scroll-padding-top:var(--bar-h,max(72px,calc(87*var(--s))))] [font:400_max(14px,calc(15*var(--s)))/1.6_var(--font-lora),serif]"
+				tabIndex={0}
+				role="region"
+				aria-label="SonoCat project page, scrollable"
+			>
+				<div
+					ref={pinRef}
+					className="pointer-events-none sticky top-0 z-[4] h-0 before:absolute before:inset-x-0 before:top-0 before:h-[var(--bar-h,max(72px,calc(87*var(--s))))] before:border-b-[0.5px] before:border-[#f4f3f280] before:bg-[#090d15] before:opacity-[var(--bar,0)] before:content-['']"
+				>
+					<h1
+						className="relative mx-auto w-fit origin-top text-center whitespace-nowrap text-[#f5f3f3] [font:900_var(--title-size,calc(212*var(--s)))/1_var(--font-poppins),sans-serif] [transform:translateY(var(--ty,max(72px,calc(105*var(--s)))))_scale(var(--k,1))]"
+						aria-label="SONOCAT"
+					>
+						<span className="block opacity-[calc(1-var(--dock,0))]" aria-hidden="true">
 							SONOCAT
 						</span>
-						<span className="sonocat-title-outline" aria-hidden="true">
+						<span
+							className="absolute inset-0 text-transparent opacity-[var(--dock,0)] [-webkit-text-stroke:calc(max(1px,calc(1.35*var(--s)))/max(var(--k,1),0.05))_#f5f3f3]"
+							aria-hidden="true"
+						>
 							SONOCAT
-							<span className="sonocat-title-fill">
-								<span>SONOCAT</span>
+							<span className="absolute inset-y-0 left-0 w-[calc(var(--read,0)*100%)] overflow-hidden text-[#f5f3f3] [-webkit-text-stroke:0]">
+								<span className="block w-max">SONOCAT</span>
 							</span>
 						</span>
 					</h1>
 				</div>
-				<header className="sonocat-header">
-					<div className="sonocat-brand">
-						<Link href="/" className="sonocat-back">
+				<header
+					ref={headerRef}
+					className="mb-[var(--hero-gap,max(70px,calc(174*var(--s))))] flex items-center justify-between gap-[max(12px,calc(16*var(--s)))] border-b-[0.5px] border-solid border-[#f4f3f280] px-[max(16px,calc(24*var(--s)))] py-[max(12px,calc(18*var(--s)))] text-[#f4f3f2] [font:500_max(11px,calc(12*var(--s)))/1.4_var(--font-poppins),sans-serif] @max-[769px]:items-start"
+				>
+					<div className="flex min-w-0 items-center gap-[max(10px,calc(16*var(--s)))]">
+						<Link
+							href="/"
+							className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#f4f3f280] px-[max(10px,calc(12*var(--s)))] whitespace-nowrap text-[#f4f3f2] no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4f3f2]"
+						>
 							<ArrowLeft aria-hidden="true" size={16} />
 							Back
 						</Link>
 						<NextImage
-							className="sonocat-logo"
+							className="block h-auto w-[max(84px,calc(112*var(--s)))]"
 							alt="Bayu Adnyana"
 							width={112}
 							height={35}
@@ -376,8 +398,8 @@ export function SonoCatPage() {
 							src="/project-page/logo.webp"
 						/>
 					</div>
-					<div className="sonocat-header-end">
-						<div className="sonocat-nav">
+					<div className="flex items-center gap-[max(10px,calc(16*var(--s)))] @max-[769px]:flex-col @max-[769px]:items-end @max-[769px]:gap-2">
+						<div className="text-right">
 							01 about.
 							<br />
 							02 projects.
@@ -386,24 +408,27 @@ export function SonoCatPage() {
 						</div>
 					</div>
 				</header>
-				<div ref={heroRef} className="sonocat-hero">
-					<canvas className="sonocat-canvas" role="img" aria-label="Orange and black halftone banner" />
+				<div ref={heroRef} className="relative z-[2] h-[var(--hero-h,max(210px,calc(514*var(--s))))]">
+					<canvas className="block h-full w-full" role="img" aria-label="Orange and black halftone banner" />
 				</div>
-				<div ref={cardRef} className="sonocat-card">
+				<div
+					ref={cardRef}
+					className="relative z-[3] mx-auto mb-[max(32px,calc(56*var(--s)))] mt-[calc(-1*var(--card-overlap,calc(64*var(--s))))] grid w-[min(1100px,max(min(100%,728px),calc(100%-84px)))] grid-cols-[minmax(0,3fr)_minmax(0,1fr)] gap-[max(12px,calc(28*var(--s)))] rounded-[max(8px,calc(12*var(--s)))] bg-[#090d15] px-[max(16px,calc(26*var(--s)))] py-[max(16px,calc(22*var(--s)))] text-white [font:300_max(13px,calc(13*var(--s)))/1.5_var(--font-poppins),sans-serif] @max-[521px]:grid-cols-[minmax(0,1fr)] @max-[521px]:gap-3"
+				>
 					<div>
-						<p className="sonocat-lede">
-							<b>An offline desktop app that suggests UCS tags for sound effects and writes them into the file.</b>
+						<p className="mb-[max(8px,calc(12*var(--s)))]">
+							<b className="font-medium">An offline desktop app that suggests UCS tags for sound effects and writes them into the file.</b>
 						</p>
 						SonoCat is my thesis project, a desktop app that suggests UCS tags for sound-effect files so sound designers don’t have to sort their
 						libraries by hand. They still choose the tag for every file. The model behind it is one I reproduced from published research.
 					</div>
-					<dl>
-						<dt>Year</dt>
-						<dd>2026</dd>
-						<dt>Role</dt>
-						<dd>Frontend Developer</dd>
-						<dt>Client</dt>
-						<dd>-</dd>
+					<dl className="m-0">
+						<dt className="font-medium">Year</dt>
+						<dd className="mb-[max(6px,calc(8*var(--s)))] mt-0">2026</dd>
+						<dt className="font-medium">Role</dt>
+						<dd className="mb-[max(6px,calc(8*var(--s)))] mt-0">Frontend Developer</dd>
+						<dt className="font-medium">Client</dt>
+						<dd className="mb-[max(6px,calc(8*var(--s)))] mt-0">-</dd>
 					</dl>
 				</div>
 				<article className="sonocat-article">
