@@ -75,6 +75,10 @@ uniform float u_boundR;
 uniform vec2 u_cellOrigin;
 uniform vec2 u_cellTexSize;
 uniform sampler2D u_cellMap;
+uniform float u_skipDarkSolid;
+uniform float u_tightBound;
+uniform vec2 u_boundMin;
+uniform vec2 u_boundMax;
 const int AA_MAX    = 2;
 const int EXTRA     = 3;    // safety steps toward the tip (prevents seams)
 
@@ -153,9 +157,20 @@ vec3 heatColor(vec3 col, float heat) {
     return mix(col, u_heatColor, t);
 }
 
+// The circle around c is the original attractor bound. The AABB is a tighter
+// cover of the same set, used only when the tight-bound toggle is on.
+bool inBound(vec2 q, vec2 c, float R) {
+    if (u_tightBound > 0.5) {
+        if (q.x < u_boundMin.x || q.y < u_boundMin.y || q.x > u_boundMax.x || q.y > u_boundMax.y) {
+            return false;
+        }
+    }
+    return length(q - c) <= R;
+}
+
 // Returns the position along the curve (0..1) if p is on the dragon, or -1 if not.
 float dragon(vec2 p, vec2 a, vec2 c, float R, int depthN) {
-    if (length(p - c) > R) return -1.0;
+    if (!inBound(p, c, R)) return -1.0;
     vec2 q = p;
     int depth = 0;
     int path = 0;
@@ -165,7 +180,7 @@ float dragon(vec2 p, vec2 a, vec2 c, float R, int depthN) {
         if (depth >= depthN) { found = true; break; }
         if (m < 2) {
             vec2 nq = inv(q, a, m);
-            if (length(nq - c) <= R) {
+            if (inBound(nq, c, R)) {
                 path = (path & ~(1 << depth)) | (m << depth);
                 q = nq;
                 depth++;
@@ -317,31 +332,7 @@ void main() {
 #else
     vec2 fragPx = gl_FragCoord.xy;
     float cutL = max(lmax * u_dotCut, 1e-4);
-
-    // ---- Solid layer: the dragon at full resolution (bright parts) ----
-    vec3 colSum = vec3(0.0);
-    float hits = 0.0;
-    int aa = clamp(u_aa, 1, AA_MAX);
-    for (int j = 0; j < AA_MAX; j++) {
-        if (j >= aa) break;
-        for (int i = 0; i < AA_MAX; i++) {
-            if (i >= aa) break;
-            vec2 o = (vec2(float(i), float(j)) + 0.5) / float(aa) - 0.5;
-            vec3 sc;
-            if (sampleDragon(pxToUV(px + o), pixUV, sc)) {
-                colSum += heatColor(sc, heatAt(fragPx + o));
-                hits += 1.0;
-            }
-        }
-    }
-    float cover = hits / float(aa * aa);
-    vec3 colP = hits > 0.0 ? colSum / hits : vec3(0.0);
-    // Hold the halftone until the last of the lightest stop, then hand off
-    // over a short edge. The dot layer uses this same window.
     const float solidAt = 0.96;
-    float solidP = smoothstep(solidAt, 1.0, luma(colP) / cutL);
-    float solidW = mix(1.0, solidP, u_dither);
-    vec4 solid = vec4(colP * cover, cover) * solidW;
 
     // ---- Dot layer: one dot per rotated grid cell (dark parts) ----
     vec2 grid = rot(u_angle) * px / u_cell;
@@ -358,6 +349,41 @@ void main() {
     vec2 centerPx = rot(-u_angle) * ((id + 0.5) * u_cell);
     hitC = sampleDragon(pxToUV(centerPx), 0.5 * u_cell * pixUV, colC);
 #endif
+
+    // Dark ink is drawn as dots. If this cell is safely below the solid
+    // handoff, the full-resolution solid samples would be discarded anyway.
+    bool doSolid = true;
+    if (u_skipDarkSolid > 0.5 && u_dither >= 0.999 && hitC) {
+        float heat = clamp(heatAt(fragPx), 0.0, 1.0);
+        if (heat <= 0.001 && luma(colC) / cutL < solidAt - 0.04) doSolid = false;
+    }
+
+    // ---- Solid layer: the dragon at full resolution (bright parts) ----
+    vec4 solid = vec4(0.0);
+    if (doSolid) {
+        vec3 colSum = vec3(0.0);
+        float hits = 0.0;
+        int aa = clamp(u_aa, 1, AA_MAX);
+        for (int j = 0; j < AA_MAX; j++) {
+            if (j >= aa) break;
+            for (int i = 0; i < AA_MAX; i++) {
+                if (i >= aa) break;
+                vec2 o = (vec2(float(i), float(j)) + 0.5) / float(aa) - 0.5;
+                vec3 sc;
+                if (sampleDragon(pxToUV(px + o), pixUV, sc)) {
+                    colSum += heatColor(sc, heatAt(fragPx + o));
+                    hits += 1.0;
+                }
+            }
+        }
+        float cover = hits / float(aa * aa);
+        vec3 colP = hits > 0.0 ? colSum / hits : vec3(0.0);
+        // Hold the halftone until the last of the lightest stop, then hand off
+        // over a short edge. The dot layer uses this same window.
+        float solidP = smoothstep(solidAt, 1.0, luma(colP) / cutL);
+        float solidW = mix(1.0, solidP, u_dither);
+        solid = vec4(colP * cover, cover) * solidW;
+    }
 
     vec4 dots = vec4(0.0);
     if (hitC) {

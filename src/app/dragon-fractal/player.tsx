@@ -366,16 +366,58 @@ function boundRadius(a: Vec2, c: Vec2) {
   return radius * 1.001;
 }
 
-function sceneRadius(time: number, params: ShaderParams) {
+function sceneApex(time: number, params: ShaderParams): Vec2 {
   const drift = time * numberParam(params, "u_drift", 0);
   const wobX =
     (Math.sin(drift * 0.037) + 0.5 * Math.sin(drift * 0.061 + 1.3)) / 1.5;
   const wobY =
     (Math.cos(drift * 0.029) + 0.5 * Math.sin(drift * 0.053 + 2.1)) / 1.5;
   const morph = numberParam(params, "u_morph", 0);
-  const ax = numberParam(params, "u_apexX", 0.5) + morph * wobX;
-  const ay = numberParam(params, "u_apexY", 0.5) + morph * wobY;
-  return boundRadius([ax, ay], cdiv([0.5, 0], [1.5 - ax, -ay]));
+  return [
+    numberParam(params, "u_apexX", 0.5) + morph * wobX,
+    numberParam(params, "u_apexY", 0.5) + morph * wobY,
+  ];
+}
+
+function sceneCenter(a: Vec2): Vec2 {
+  return cdiv([0.5, 0], [1.5 - a[0], -a[1]]);
+}
+
+type BoundBox = { minX: number; minY: number; maxX: number; maxY: number };
+
+// Four IFS iterations of the bounding disk. The AABB of those 16 disks still
+// contains the attractor, and it rejects the empty corners of the circle.
+function coverBound(a: Vec2, c: Vec2, radius: number): BoundBox {
+  const s0 = Math.hypot(a[0], a[1]);
+  const s1 = Math.hypot(a[0] - 1, a[1]);
+  let disks = [{ x: c[0], y: c[1], r: radius }];
+  for (let i = 0; i < 4; i++) {
+    const next: { x: number; y: number; r: number }[] = [];
+    for (const disk of disks) {
+      const p0 = fwd([disk.x, disk.y], a, 0);
+      const p1 = fwd([disk.x, disk.y], a, 1);
+      next.push({ x: p0[0], y: p0[1], r: disk.r * s0 });
+      next.push({ x: p1[0], y: p1[1], r: disk.r * s1 });
+    }
+    disks = next;
+  }
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const disk of disks) {
+    minX = Math.min(minX, disk.x - disk.r);
+    minY = Math.min(minY, disk.y - disk.r);
+    maxX = Math.max(maxX, disk.x + disk.r);
+    maxY = Math.max(maxY, disk.y + disk.r);
+  }
+  const pad = radius * 0.002;
+  return {
+    minX: minX - pad,
+    minY: minY - pad,
+    maxX: maxX + pad,
+    maxY: maxY + pad,
+  };
 }
 
 // Column-major mat2(c, -s, s, c), matching the shader's rot().
@@ -772,6 +814,8 @@ export function DragonFractal({ glyphs }: { glyphs?: string } = {}) {
       sharedRadius: true,
       coarseHeat: true,
       halfRes: false,
+      skipDarkSolid: false,
+      tightBound: false,
     };
     const lowPower = pane.addFolder({
       title: "Low power",
@@ -784,6 +828,8 @@ export function DragonFractal({ glyphs }: { glyphs?: string } = {}) {
     lowPower.addBinding(perf, "sharedRadius", { label: "Shared radius" });
     lowPower.addBinding(perf, "coarseHeat", { label: "Coarse heat" });
     lowPower.addBinding(perf, "halfRes", { label: "Half resolution" });
+    lowPower.addBinding(perf, "skipDarkSolid", { label: "Skip dark solid" });
+    lowPower.addBinding(perf, "tightBound", { label: "Tight bound" });
 
     gl.useProgram(heatProgram);
     const heatPrev = gl.getUniformLocation(heatProgram, "u_prev");
@@ -862,6 +908,7 @@ export function DragonFractal({ glyphs }: { glyphs?: string } = {}) {
     let screenH = 1;
     let shared = false;
     let radius = 0;
+    let boundBox: BoundBox = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
 
     const destroyHeat = () => {
       for (const target of heatTargets) {
@@ -958,6 +1005,14 @@ export function DragonFractal({ glyphs }: { glyphs?: string } = {}) {
       if (samples) gl.uniform1i(samples.loc, perf.singleSample ? 1 : 2);
       if (boundFlag) gl.uniform1i(boundFlag.loc, shared ? 1 : 0);
       if (boundValue && shared) gl.uniform1f(boundValue.loc, radius);
+      const skipDark = slots.get("u_skipDarkSolid");
+      const tight = slots.get("u_tightBound");
+      const boundMin = slots.get("u_boundMin");
+      const boundMax = slots.get("u_boundMax");
+      if (skipDark) gl.uniform1f(skipDark.loc, perf.skipDarkSolid ? 1 : 0);
+      if (tight) gl.uniform1f(tight.loc, perf.tightBound ? 1 : 0);
+      if (boundMin) gl.uniform2f(boundMin.loc, boundBox.minX, boundBox.minY);
+      if (boundMax) gl.uniform2f(boundMax.loc, boundBox.maxX, boundBox.maxY);
       if (grid) {
         const origin = slots.get("u_cellOrigin");
         const texSize = slots.get("u_cellTexSize");
@@ -1030,9 +1085,13 @@ export function DragonFractal({ glyphs }: { glyphs?: string } = {}) {
       }
 
       elapsed = (now - started) / 1000;
+      const apex = sceneApex(elapsed, params);
+      const center = sceneCenter(apex);
+      const cpuRadius = boundRadius(apex, center);
       // Slightly outside the shader's circle so CPU rounding cannot open a seam.
-      radius = perf.sharedRadius ? sceneRadius(elapsed, params) * 1.0005 : 0;
+      radius = perf.sharedRadius ? cpuRadius * 1.0005 : 0;
       shared = perf.sharedRadius && Number.isFinite(radius) && radius > 0;
+      boundBox = coverBound(apex, center, cpuRadius * 1.0005);
 
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, heatTexture);
