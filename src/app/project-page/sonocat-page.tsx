@@ -254,8 +254,7 @@ export function SonoCatPage() {
 			const overlap = cardH * 0.5;
 			const designVisible = Math.max(160, designHero - DESIGN_OVERLAP * scale);
 			const designHeroHalf = designVisible + overlap;
-			const designFits =
-				headerH + designGap + designHeroHalf - overlap + cardH + bottomPad <= height && designTitle <= titleByWidth;
+			const designFits = headerH + designGap + designHeroHalf - overlap + cardH + bottomPad <= height && designTitle <= titleByWidth;
 
 			let titleH = designTitle;
 			let heroH = designHeroHalf;
@@ -413,7 +412,7 @@ export function SonoCatPage() {
 				</div>
 				<div
 					ref={cardRef}
-					className="relative z-[3] mx-auto mb-[max(32px,calc(56*var(--s)))] mt-[calc(-1*var(--card-overlap,calc(64*var(--s))))] grid w-[min(1100px,max(min(100%,728px),calc(100%-84px)))] grid-cols-[minmax(0,3fr)_minmax(0,1fr)] gap-[max(12px,calc(28*var(--s)))] rounded-[max(8px,calc(12*var(--s)))] bg-[#090d15] px-[max(16px,calc(26*var(--s)))] py-[max(16px,calc(22*var(--s)))] text-white [font:300_max(13px,calc(13*var(--s)))/1.5_var(--font-poppins),sans-serif] @max-[521px]:grid-cols-[minmax(0,1fr)] @max-[521px]:gap-3"
+					className="relative z-[3] mx-auto mb-[max(32px,calc(56*var(--s)))] mt-[calc(-1*var(--card-overlap,calc(64*var(--s))))] grid w-[min(1100px,max(min(100%,728px),calc(100%-84px)))] grid-cols-[minmax(0,3fr)_minmax(0,1fr)] gap-[max(12px,calc(28*var(--s)))] rounded-[max(8px,calc(12*var(--s)))] bg-[#090d15] px-[max(16px,calc(26*var(--s)))] py-[max(16px,calc(22*var(--s)))] text-white [font:300_20px/1.5_var(--font-poppins),sans-serif] @max-[521px]:grid-cols-[minmax(0,1fr)] @max-[521px]:gap-3"
 				>
 					<div>
 						<p className="mb-[max(8px,calc(12*var(--s)))]">
